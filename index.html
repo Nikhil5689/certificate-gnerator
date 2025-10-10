@@ -4,39 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Certificate Generator</title>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<!-- Cookie -->
-<link href="https://fonts.googleapis.com/css2?family=Cookie&display=swap" rel="stylesheet">
 
-<!-- Great Vibes -->
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
-
-<!-- Pacifico -->
-<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
-
-<!-- Dancing Script -->
-<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
-
-<!-- Satisfy -->
-<link href="https://fonts.googleapis.com/css2?family=Satisfy&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&display=swap" rel="stylesheet">
-
-
-<!-- Allura -->
-<link href="https://fonts.googleapis.com/css2?family=Allura&display=swap" rel="stylesheet">
-
-<!-- Sacramento -->
-<link href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap" rel="stylesheet">
-
-<!-- Alex Brush -->
-<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&display=swap" rel="stylesheet">
-
-<!-- Rochester -->
-<link href="https://fonts.googleapis.com/css2?family=Rochester&display=swap" rel="stylesheet">
-
-<!-- Tangerine -->
-<link href="https://fonts.googleapis.com/css2?family=Tangerine:wght@700&display=swap" rel="stylesheet">
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Poppins:wght@600&display=swap" rel="stylesheet">
 
 <style>
 body { font-family: 'Poppins', sans-serif; text-align:center; background:#f4f6f8; color:#111827; margin:0; padding:20px; }
@@ -49,12 +19,7 @@ canvas { border:1px solid #d1d5db; margin-top:20px; border-radius:6px; max-width
 label { font-weight:600; font-size:16px; margin-bottom:4px; display:block; }
 .row { display:flex; gap:12px; flex-wrap:wrap; }
 .col { flex:1; min-width:220px; }
-#bulkUploadDiv { display:none; }
 </style>
-<!-- <link href="https://fonts.googleapis.com/css2?family=Cookie&display=swap" rel="stylesheet">  -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 
 </head>
 <body>
@@ -92,127 +57,79 @@ label { font-weight:600; font-size:16px; margin-bottom:4px; display:block; }
   <div class="row">
     <button id="generateBtn">Generate Preview</button>
     <button id="downloadBtn">Download PNG</button>
-    <button id="bulkToggleBtn">Toggle Bulk CSV Mode</button>
-  </div>
-</div>
-
-<div id="bulkUploadDiv" class="panel">
-  <label>Bulk CSV Upload (Column: Name)</label>
-  <input id="fileInput" type="file" accept=".csv">
-  <small>Other fields (Company, Programme, Place, Date) will be same for all.</small>
-  <div class="row">
-    <button id="bulkGenerateBtn">Generate Certificates for All Names</button>
   </div>
 </div>
 
 <canvas id="certificateCanvas" width="1400" height="990"></canvas>
 
 <script>
-window.onload = function() {
-  const canvas = document.getElementById("certificateCanvas");
-  const ctx = canvas.getContext("2d");
-  const template = new Image();
-  template.src = "certificate.png"; // Replace with your background
-  let templateLoaded = false;
-  template.onload = () => { templateLoaded = true; generateCertificate(); };
+const canvas = document.getElementById("certificateCanvas");
+const ctx = canvas.getContext("2d");
+const template = new Image();
+template.src = "certificate.png"; // Replace with your certificate background
+let templateLoaded = false;
 
-  function getTodayDate() {
-    const today = new Date();
-    return today.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
-  }
+template.onload = () => { templateLoaded = true; generateCertificate(); };
 
-  function generateCertificate(data=null) {
-    if(!templateLoaded) return alert("Template not loaded yet!");
+// Capitalize first letter of each word
+function capitalizeWords(str) {
+  if (!str) return "";
+  return str.replace(/\b\w/g, char => char.toUpperCase());
+}
 
-    const name = data?.Name || document.getElementById("nameInput").value || "John Doe";
-    const company = document.getElementById("companyInput").value || "ABC Pvt Ltd";
-    const programme = document.getElementById("programmeInput").value || "Development Event";
-    const place = document.getElementById("placeInput").value || "Mumbai";
-    let dateInput = data?.Date || document.getElementById("dateInput").value;
-    const date = dateInput ? new Date(dateInput).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' }) : getTodayDate();
+// Get today's date in readable format
+function getTodayDate() {
+  const today = new Date();
+  return today.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+}
 
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(template,0,0,canvas.width,canvas.height);
+function generateCertificate(data=null) {
+  if(!templateLoaded) return alert("Template not loaded yet!");
 
-    ctx.textAlign="center";
-    const startY = 260;
-    const lineHeight = 40;
+  const name = capitalizeWords(data?.Name || document.getElementById("nameInput").value || "John Doe");
+  const company = (data?.Company || document.getElementById("companyInput").value || "ABC Pvt Ltd").toUpperCase();
+  const programme = data?.Programme || document.getElementById("programmeInput").value || "Development Event";
+  const place = capitalizeWords(data?.Place || document.getElementById("placeInput").value || "Mumbai");
+  let dateInput = data?.Date || document.getElementById("dateInput").value;
+  const date = dateInput
+    ? new Date(dateInput).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })
+    : getTodayDate();
 
-    const lines=[
-      "THIS IS TO CERTIFY THAT",
-      "",
-      name.toUpperCase(),
-      "",
-      "OF",
-      company.toUpperCase(),
-      "",
-      "HAS ACTIVELY PARTICIPATED IN THE ONLINE TRAINING PROGRAMME ON",
-      "",
-      programme.toUpperCase(),
-      "",
-      `HELD ON ${date.toUpperCase()} AT ${place.toUpperCase()}.`
-    ];
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(template,0,0,canvas.width,canvas.height);
 
-    for(let i=0;i<lines.length;i++){
-      if(i===2){
-        ctx.font="700 60px 'Alex Brush', cursive";
-        ctx.fillStyle="#111827";
-      } else if(i===5 || i===9){
-        ctx.font="bold 40px 'Poppins', sans-serif";
-        ctx.fillStyle="#111827";
-      } else {
-        ctx.font="bold 30px 'Poppins', sans-serif";
-        ctx.fillStyle="#222";
-      }
-      ctx.fillText(lines[i], canvas.width/2, startY+i*lineHeight);
-    }
+  ctx.textAlign="center";
+  const startY = 280;
+  const lineHeight = 68;
 
-    canvas.dataset.suggestedFilename = `${name.replace(/\s+/g,'_')}_certificate.png`;
-  }
+  const lines = [
+    { text: "This is to certify that", font: "bold 30px 'Poppins', sans-serif", color: "#111827 , spa" },
+    { text: name, font: "700 60px 'Alex Brush', cursive", color: "#111827" },
+    { text: "of", font: "bold 30px 'Poppins', sans-serif", color: "#111827" },
+    { text: company, font: "bold 40px 'Poppins', sans-serif", color: "#111827" },
+    { text: "has actively participated in the online training programme on", font: "bold 30px 'Poppins', sans-serif", color: "#111827" },
+    { text: programme, font: "bold 40px 'Poppins', sans-serif", color: "#D9BC70" },
+    { text: `held on ${date} at ${place}.`, font: "bold 30px 'Poppins', sans-serif", color: "#111827" }
+  ];
 
-  function downloadCertificate(filename) {
-    const link=document.createElement("a");
-    link.download = filename || canvas.dataset.suggestedFilename || 'certificate.png';
-    link.href = canvas.toDataURL("image/png");
-    link.click();
-  }
+  lines.forEach((line,i)=>{
+    ctx.font = line.font;
+    ctx.fillStyle = line.color;
+    ctx.fillText(line.text, canvas.width/2, startY + i*lineHeight);
+  });
 
-  function toggleBulk(){
-    const el = document.getElementById("bulkUploadDiv");
-    el.style.display = el.style.display==="none"?"block":"none";
-  }
+  canvas.dataset.suggestedFilename = `${name.replace(/\s+/g,'_')}_certificate.png`;
+}
 
-  function handleBulkUpload(){
-    const file=document.getElementById("fileInput").files[0];
-    if(!file){ alert("Please select a CSV file!"); return; }
+function downloadCertificate(filename) {
+  const link=document.createElement("a");
+  link.download = filename || canvas.dataset.suggestedFilename || 'certificate.png';
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
 
-    Papa.parse(file,{
-      header:true,
-      skipEmptyLines:true,
-      complete: (results)=>{
-        const rows=results.data;
-        rows.forEach((row,i)=>{
-          setTimeout(()=>{
-            generateCertificate({
-              Name: row.Name,
-              Date: document.getElementById("dateInput").value,
-              Place: document.getElementById("placeInput").value,
-              Company: document.getElementById("companyInput").value,
-              Programme: document.getElementById("programmeInput").value
-            });
-            const filename = `${row.Name.replace(/\s+/g,'_')}_certificate.png`;
-            downloadCertificate(filename);
-          }, i*1000);
-        });
-      }
-    });
-  }
-
-  document.getElementById("generateBtn").onclick = () => generateCertificate();
-  document.getElementById("downloadBtn").onclick = () => downloadCertificate();
-  document.getElementById("bulkToggleBtn").onclick = () => toggleBulk();
-  document.getElementById("bulkGenerateBtn").onclick = () => handleBulkUpload();
-};
+document.getElementById("generateBtn").onclick = () => generateCertificate();
+document.getElementById("downloadBtn").onclick = () => downloadCertificate();
 </script>
 </body>
 </html>
