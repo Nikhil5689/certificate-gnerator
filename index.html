@@ -1,191 +1,311 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Certificate Generator</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Professional Certificate Generator</title>
   <style>
     body {
-      font-family: Arial, sans-serif;
+      font-family: 'Inter', Arial, sans-serif;
       text-align: center;
+      background: #f4f6f8;
+      color: #111827;
+      margin: 0;
       padding: 20px;
-      background: #f5f5f5;
     }
-    canvas {
-      border: 1px solid #ccc;
-      margin-top: 20px;
-      max-width: 100%;
-      box-shadow: 0px 4px 8px rgba(0,0,0,0.2);
+    h2 {
+      color: #0b1220;
+      margin-bottom: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
     }
-    input, button {
-      margin: 10px;
+    .panel {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      display: inline-block;
+      text-align: left;
+      margin: 12px auto;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+      width: 95%;
+      max-width: 1100px;
+    }
+    input, button, select {
+      margin: 6px 0;
       padding: 10px;
-      font-size: 16px;
+      font-size: 15px;
       border: 1px solid #ccc;
       border-radius: 6px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    label {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+      display: block;
     }
     button {
       background: #2b7a78;
       color: white;
       cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      font-weight: 600;
     }
     button:hover {
       background: #205f5c;
+      transform: translateY(-1px);
     }
-    #bulkUploadDiv {
+    canvas {
+      border: 1px solid #d1d5db;
       margin-top: 20px;
-      padding: 15px;
-      background: white;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      display: none;
+      max-width: 100%;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+      border-radius: 6px;
     }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .col { flex: 1; min-width: 220px; }
+    .small { font-size: 13px; color: #6b7280; margin-top: 4px; }
   </style>
-  <!-- Google Font for Signature Style -->
   <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
+
 <body>
+  <h2>🎓 Certificate Generator — Dynamic & Bulk Mode</h2>
 
-  <h2>Certificate Generator</h2>
+  <div class="panel">
+    <div class="row">
+      <div class="col">
+        <label>Participant Name</label>
+        <input id="nameInput" placeholder="e.g., Rahul Sharma">
+      </div>
+      <div class="col">
+        <label>Company / Organization</label>
+        <input id="companyInput" placeholder="e.g., Acme Pvt Ltd">
+      </div>
+      <div class="col">
+        <label>Programme / Course Name</label>
+        <input id="programmeInput" placeholder="e.g., Advanced Data Analytics">
+      </div>
+    </div>
 
-  <!-- Inputs -->
-  <input type="text" id="nameInput" placeholder="Enter participant name" />
-  <input type="date" id="dateInput" />
-  <input type="text" id="placeInput" placeholder="Enter place (e.g. Mumbai)" />
+    <div class="row">
+      <div class="col">
+        <label>Date</label>
+        <input id="dateInput" type="date">
+      </div>
+      <div class="col">
+        <label>Place</label>
+        <input id="placeInput" placeholder="e.g., Mumbai">
+      </div>
+      <div class="col">
+        <label>Authorized Signatory</label>
+        <input id="signatoryInput" placeholder="e.g., Nikhil — Qualibrain" value="Qualibrain">
+      </div>
+    </div>
 
-  <!-- Buttons -->
-  <button onclick="generateCertificate()">Generate</button>
-  <button onclick="downloadCertificate()">Download</button>
+    <div class="row">
+      <div class="col">
+        <label>Upload Logo</label>
+        <input id="logoInput" type="file" accept="image/*">
+        <div class="small">Appears top-left.</div>
+      </div>
+      <div class="col">
+        <label>Download File Name</label>
+        <input id="filenameInput" placeholder="e.g., Rahul_Sharma_certificate.png">
+      </div>
+    </div>
 
-  <!-- Bulk Upload Section -->
-  <div id="bulkUploadDiv">
-    <h3>Bulk Upload</h3>
-    <input type="file" id="fileInput" accept=".csv" />
-    <button onclick="handleBulkUpload()">Generate Bulk Certificates</button>
+    <div class="row" style="margin-top:12px;">
+      <button onclick="generateCertificate()">Generate Preview</button>
+      <button onclick="downloadCertificate()">Download PNG</button>
+      <button onclick="toggleBulk()">Toggle Bulk CSV Mode</button>
+    </div>
   </div>
 
-  <br>
-  <canvas id="certificateCanvas" width="1080" height="720"></canvas>
+  <div id="bulkUploadDiv" class="panel" style="display:none">
+    <label>Bulk CSV Upload (Columns: Name, Company, Programme, Date, Place, FileName)</label>
+    <input id="fileInput" type="file" accept=".csv">
+    <div class="row" style="margin-top:8px;">
+      <button onclick="handleBulkUpload()">Generate All Certificates</button>
+      <div class="small">Ensure CSV headers are correct. Each certificate downloads automatically.</div>
+    </div>
+  </div>
 
-  <!-- PapaParse for CSV -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <canvas id="certificateCanvas" width="1400" height="990"></canvas>
 
   <script>
     const canvas = document.getElementById("certificateCanvas");
     const ctx = canvas.getContext("2d");
 
-    // 🔴 Change your certificate template file here
     const template = new Image();
-    template.src = "certificate.png"; // keep certificate image in same folder
+    template.src = "certificate.png";
 
-    // Random defaults
-    const defaultNames = ["Rahul Sharma", "Sneha Kapoor", "Arjun Mehta", "Priya Singh", "Aman Verma"];
-    const defaultPlaces = ["Mumbai", "Pune", "Delhi", "Bengaluru", "Hyderabad"];
-    const randomName = defaultNames[Math.floor(Math.random() * defaultNames.length)];
-    const randomPlace = defaultPlaces[Math.floor(Math.random() * defaultPlaces.length)];
-    const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD for input[type=date]
+    let uploadedLogo = null;
 
-    // Set default values in inputs
-    document.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("nameInput").value = randomName;
-      document.getElementById("dateInput").value = today;
-      document.getElementById("placeInput").value = randomPlace;
+    document.getElementById("logoInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => uploadedLogo = img;
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
     });
 
-    template.onload = () => {
-      generateCertificate(); // show default certificate on load
-    };
+    template.onload = () => generateCertificate();
 
-    function generateCertificate(name = null) {
-      const inputName = name || document.getElementById("nameInput").value;
-      const date = document.getElementById("dateInput").value;
-      const place = document.getElementById("placeInput").value;
+    function generateCertificate(data = null) {
+      const name = data?.Name || document.getElementById("nameInput").value || "";
+      const company = data?.Company || document.getElementById("companyInput").value || "";
+      const programme = data?.Programme || document.getElementById("programmeInput").value || "";
+      const dateRaw = data?.Date || document.getElementById("dateInput").value || "";
+      const place = data?.Place || document.getElementById("placeInput").value || "";
+      // const signatory = data?.Signatory || document.getElementById("signatoryInput").value || "QUALIBRAIN"; 
 
-      // Show bulk upload once date & place are filled
-      if (date && place) {
-        document.getElementById("bulkUploadDiv").style.display = "block";
+      // format date
+      let formattedDate = dateRaw;
+      if (dateRaw) {
+        try {
+          formattedDate = new Date(dateRaw).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        } catch (e) {}
       }
 
-      // Reset canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // ========================
-      // 🔴 NAME POSITION SETTINGS
-      const underlineY = 335; // adjust for your certificate underline
-      ctx.font = "70px 'Pinyon Script'";
-      ctx.fillStyle = "black";
-      ctx.textAlign = "center";
-
-      const metrics = ctx.measureText(inputName);
-      ctx.fillText(inputName, canvas.width / 2, underlineY - metrics.actualBoundingBoxDescent - 5);
-      // ========================
-
-      // ========================
-      // 🔵 DATE POSITION SETTINGS
-      if (date) {
-        const dateX = 125;      // change to move horizontally
-        const dateY = 500;      // change to move vertically (smaller = higher)
-        const dateFont = "28px Arial";
-        const formattedDate = new Date(date).toLocaleDateString("en-GB", {
-          day: "2-digit", month: "long", year: "numeric"
-        });
-        ctx.font = dateFont;
-        ctx.fillStyle = "black";
-        ctx.textAlign = "left";
-        ctx.textBaseline = "bottom"; // easier: dateY now represents bottom of text
-        ctx.fillText(`Date: ${formattedDate}`, dateX, dateY);
+      if (template.complete && template.naturalWidth > 0) {
+        ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
       }
-      // ========================
 
-      // ========================
-      // 🟢 PLACE POSITION SETTINGS
-      if (place) {
-        const placeX = canvas.width - 125; // right edge of place text
-        const placeY = 500;                // change to move vertically (smaller = higher)
-        const placeFont = "28px Arial";
-        ctx.font = placeFont;
-        ctx.fillStyle = "black";
-        ctx.textAlign = "right";
-        ctx.textBaseline = "bottom"; // use bottom baseline so placeY is the bottom of text
-        ctx.fillText(`Place: ${place}`, placeX, placeY);
+      if (uploadedLogo) {
+        const maxW = 200;
+        const aspect = uploadedLogo.width / uploadedLogo.height;
+        const w = maxW;
+        const h = w / aspect;
+        ctx.drawImage(uploadedLogo, 70, 70, w, h);
       }
-      // ========================
+
+      // Main certificate text
+ // ==== CERTIFICATE TEXT STYLING ====
+// === Certificate Text ===
+ctx.fillStyle = "#000000"; // Deep black text
+ctx.textAlign = "center";
+
+// === Load and use a cursive font for the name ===
+// Note: Make sure you load this font in your HTML <head>
+// <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+ctx.font = "600 20px 'Arial', sans-serif";
+
+// Define the lines
+const bodyLines = [
+  "THIS IS TO CERTIFY THAT",
+  "",
+  name?.toUpperCase() || "__________________________",
+  "",
+  "OF",
+  company?.toUpperCase() || "__________________________",
+  "",
+  "HAS ACTIVELY PARTICIPATED IN THE ONLINE TRAINING PROGRAMME ON",
+  "",
+  programme?.toUpperCase() || "__________________________",
+  "",
+  `HELD ON ${formattedDate?.toUpperCase() || "____/____/____"} AT ${place?.toUpperCase() || "__________________"}.`
+];
+
+// Adjusted positioning
+const startY = 270;   // Slightly upward
+const lineHeight = 28;
+
+// Draw each line
+for (let i = 0; i < bodyLines.length; i++) {
+  const text = bodyLines[i];
+  if (i === 2) {
+    // === Special font for the Name line ===
+    ctx.font = "700 26px 'Great Vibes', cursive";
+    ctx.fillText(text, canvas.width / 2, startY + i * lineHeight);
+    ctx.font = "600 20px 'Arial', sans-serif"; // revert for others
+  } else {
+    ctx.fillText(text, canvas.width / 2, startY + i * lineHeight);
+  }
+}
+
+// Draw text lines on canvas
+// bodyLines.forEach((line, i) => {
+//   ctx.fillText(line, canvas.width / 2, startY + i * lineHeight);
+// });
+      // for (let i = 0; i < bodyLines.length; i++) {
+      //   const txt = bodyLines[i];
+      //   if (i === 2) {
+      //     ctx.font = "700 50px 'Pinyon Script', cursive";
+      //     ctx.fillStyle = "#111827";
+      //   } else if (i === 5 || i === 9) {
+      //     ctx.font = "bold 26px 'Times New Roman', serif";
+      //     ctx.fillStyle = "#111827";
+      //   } else {
+      //     ctx.font = "bold 22px 'Times New Roman', serif";
+      //     ctx.fillStyle = "#222";
+      //   }
+      //   ctx.fillText(txt, canvas.width / 2, startY + i * lineHeight);
+      // }
+
+      // Signatory section
+      const sigY = canvas.height - 100;
+      ctx.textAlign = "right";
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 2;
+      // ctx.beginPath();
+      // ctx.moveTo(canvas.width - 320, sigY);
+      // ctx.lineTo(canvas.width - 80, sigY);
+      // ctx.stroke();
+
+      // ctx.font = "bold 20px 'Times New Roman', serif";
+      // ctx.fillText(signatory.toUpperCase(), canvas.width - 80, sigY + 30);
+
+      const filename = document.getElementById("filenameInput").value ||
+                       `${name.replace(/\s+/g, "_")}_certificate.png`;
+      canvas.dataset.suggestedFilename = filename;
     }
 
-    function downloadCertificate(filename = "certificate.png") {
+    function downloadCertificate(filename) {
       const link = document.createElement("a");
-      link.download = filename;
+      const suggest = filename || canvas.dataset.suggestedFilename || 'certificate.png';
+      link.download = suggest;
       link.href = canvas.toDataURL("image/png");
       link.click();
+    }
+
+    function toggleBulk() {
+      const el = document.getElementById("bulkUploadDiv");
+      el.style.display = el.style.display === "none" ? "block" : "none";
     }
 
     function handleBulkUpload() {
       const file = document.getElementById("fileInput").files[0];
       if (!file) {
-        alert("Please upload a CSV file with a 'Name' column.");
+        alert("Please upload a valid CSV file first!");
         return;
       }
-
       Papa.parse(file, {
         header: true,
-        complete: function(results) {
-          const names = results.data.map(row => row.Name).filter(Boolean);
-          if (!names.length) {
-            alert("No valid names found in CSV.");
-            return;
-          }
-
-          names.forEach((name, index) => {
+        skipEmptyLines: true,
+        complete: (results) => {
+          const rows = results.data;
+          rows.forEach((row, i) => {
             setTimeout(() => {
-              generateCertificate(name);
-              downloadCertificate(`${name}.png`);
-            }, index * 1200);
+              generateCertificate(row);
+              const fname = (row.FileName || `${row.Name.replace(/\s+/g, "_")}.png`).replace(/[^a-zA-Z0-9_.-]/g, "_");
+              downloadCertificate(fname);
+            }, i * 1000);
           });
         }
       });
     }
   </script>
-
 </body>
 </html>
