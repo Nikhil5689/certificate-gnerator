@@ -54,9 +54,19 @@ label { font-weight:600; font-size:16px; margin-bottom:4px; display:block; }
     </div>
   </div>
 
-  <div class="row">
+ <div class="row">
     <button id="generateBtn">Generate Preview</button>
     <button id="downloadBtn">Download PNG</button>
+    <button id="bulkToggleBtn">Toggle Bulk CSV Mode</button>
+  </div>
+</div>
+
+<div id="bulkUploadDiv" class="panel">
+  <label>Bulk CSV Upload (Column: Name)</label>
+  <input id="fileInput" type="file" accept=".csv">
+  <small>Other fields (Company, Programme, Place, Date) will be same for all.</small>
+  <div class="row">
+    <button id="bulkGenerateBtn">Generate Certificates for All Names</button>
   </div>
 </div>
 
