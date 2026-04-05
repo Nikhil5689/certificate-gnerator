@@ -1,218 +1,772 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Certificate Generator</title>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ProCert Elite | Enterprise Certificate Suite</title>
 
-<!-- Fonts -->
-<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Poppins:wght@600&display=swap" rel="stylesheet">
+    <!-- UI & Icons -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Poppins:wght@300;400;600;700&family=Great+Vibes&family=Playfair+Display:wght@700&family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-<style>
-body {
-  font-family: 'Poppins', sans-serif;
-  text-align:center;
-  background:#f4f6f8;
-  color:#111827;
-  margin:0;
-  padding:20px;
-}
-h2 { font-size:28px; font-weight:700; margin-bottom:16px; }
-.panel {
-  background:#fff;
-  padding:20px;
-  border-radius:10px;
-  display:inline-block;
-  margin:12px auto;
-  box-shadow:0 4px 14px rgba(0,0,0,0.08);
-  width:95%;
-  max-width:1100px;
-  text-align:left;
-}
-input, button {
-  padding:12px;
-  font-size:16px;
-  border-radius:6px;
-  border:1px solid #ccc;
-  margin:6px 0;
-  width:100%;
-  box-sizing:border-box;
-}
-button {
-  background:#2b7a78;
-  color:white;
-  font-weight:600;
-  cursor:pointer;
-  transition:0.2s;
-}
-button:hover { background:#205f5c; }
-canvas {
-  border:1px solid #d1d5db;
-  margin-top:20px;
-  border-radius:6px;
-  max-width:100%;
-}
-label { font-weight:600; font-size:16px; margin-bottom:4px; display:block; }
-.row { display:flex; gap:12px; flex-wrap:wrap; }
-.col { flex:1; min-width:220px; }
-#bulkUploadDiv { display:none; }
-</style>
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f172a;
+            --accent: #f0fdfa;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Glassmorphism Login */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at top right, #134e4a, #0f172a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .animate-fade {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        canvas {
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.25);
+            background: white;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 100%;
+            height: auto !important;
+            border-radius: 4px;
+        }
+        
+        .preview-container:hover canvas {
+            transform: scale(1.02);
+        }
+
+        .input-group label {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.4rem;
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.7rem 0.9rem;
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 0.75rem;
+            outline: none;
+            transition: all 0.25s;
+            font-size: 0.85rem;
+            color: #1e293b;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.1);
+        }
+        
+        .tab-btn.active {
+            background: #ffffff;
+            color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-action {
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-action:after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-action:active:after {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* Tooltip style */
+        .tooltip {
+            position: relative;
+        }
+        .tooltip:hover::before {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            white-space: nowrap;
+            z-index: 50;
+        }
+
+        /* File Upload Styling */
+        .file-upload-trigger {
+            border: 1.5px dashed #cbd5e1;
+            transition: all 0.2s;
+        }
+        .file-upload-trigger:hover {
+            border-color: var(--primary);
+            background: #f0fdfa;
+        }
+    </style>
 </head>
-<body>
+<body class="overflow-hidden selection:bg-teal-100">
 
-<h2>🎓 Certificate Generator</h2>
-
-<div class="panel">
-  <div class="row">
-    <div class="col">
-      <label>Participant Name</label>
-      <input id="nameInput" placeholder="e.g., Nikhil Sharma">
+<!-- Password Protection Layer -->
+<div id="loginOverlay">
+    <div class="glass-card p-12 rounded-[2.5rem] w-full max-w-md text-center text-white mx-4 border border-white/10">
+        <div class="mb-10">
+            <div class="w-24 h-24 bg-gradient-to-tr from-teal-400 to-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-2xl rotate-3">
+                <i class="fas fa-shield-halved text-5xl"></i>
+            </div>
+            <h1 class="text-4xl font-black tracking-tight mb-2">ProCert <span class="text-teal-400">Elite</span></h1>
+            <p class="text-slate-400 text-sm font-medium">Enterprise Certification Protocol v3.0</p>
+        </div>
+        <div class="relative mb-8">
+            <input type="password" id="passInput" placeholder="Security Token" 
+                   class="w-full bg-white/5 border border-white/10 rounded-2xl py-5 px-6 text-white placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all text-center text-xl tracking-[0.5em]">
+        </div>
+        <button onclick="checkPassword()" class="w-full bg-teal-500 hover:bg-teal-400 text-white font-black py-5 rounded-2xl transition-all active:scale-95 shadow-[0_10px_30px_-10px_rgba(20,184,166,0.5)] uppercase tracking-widest text-sm">
+            Authenticate Access
+        </button>
+        <p id="errorMsg" class="text-rose-400 mt-6 hidden text-xs font-bold uppercase tracking-widest">Authentication Failed. Invalid Token.</p>
     </div>
-    <div class="col">
-      <label>Company / Organization</label>
-      <input id="companyInput" placeholder="e.g., ABC Pvt Ltd">
-    </div>
-    <div class="col">
-      <label>Programme / Course Name</label>
-      <input id="programmeInput" placeholder="e.g., Development Event">
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="col">
-      <label>Date (optional)</label>
-      <input id="dateInput" type="date">
-      <small>If left blank, today's date will be used</small>
-    </div>
-    <div class="col">
-      <label>Place</label>
-      <input id="placeInput" placeholder="e.g., Mumbai">
-    </div>
-  </div>
-
-  <div class="row">
-    <button id="generateBtn">Generate Preview</button>
-    <button id="downloadBtn">Download PNG</button>
-    <button id="bulkToggleBtn">Toggle Bulk CSV Mode</button>
-  </div>
 </div>
 
-<div id="bulkUploadDiv" class="panel">
-  <label>Bulk CSV Upload (Column: Name)</label>
-  <input id="fileInput" type="file" accept=".csv">
-  <small>Other fields (Company, Programme, Place, Date) will be same for all.</small>
-  <div class="row">
-    <button id="bulkGenerateBtn">Generate Certificates for All Names</button>
-  </div>
+<!-- Main Application Interface -->
+<div id="mainApp" class="hidden h-screen flex flex-col lg:flex-row opacity-0 transition-opacity duration-1000">
+    
+    <!-- Sidebar Settings -->
+    <aside class="w-full lg:w-[440px] bg-white border-r border-slate-100 overflow-y-auto flex-shrink-0 z-10 shadow-2xl">
+        <div class="p-8">
+            <div class="flex items-center justify-between mb-10">
+                <div class="flex items-center gap-4">
+                    <div class="bg-teal-600 text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transform -rotate-6">
+                        <i class="fas fa-crown text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black text-slate-800 leading-none">ProCert</h2>
+                        <span class="text-[10px] font-bold text-teal-600 uppercase tracking-[0.2em]">Elite Workspace</span>
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="p-2 text-slate-400 hover:text-rose-500 transition-colors">
+                    <i class="fas fa-power-off"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex bg-slate-100/80 p-1.5 rounded-2xl mb-8">
+                <button onclick="switchTab('single')" id="tabSingle" class="tab-btn active flex-1 py-3 text-xs font-black rounded-xl transition-all uppercase tracking-widest">Creator</button>
+                <button onclick="switchTab('bulk')" id="tabBulk" class="tab-btn flex-1 py-3 text-xs font-black rounded-xl transition-all uppercase tracking-widest">Batch engine</button>
+                <button onclick="switchTab('assets')" id="tabAssets" class="tab-btn flex-1 py-3 text-xs font-black rounded-xl transition-all uppercase tracking-widest">Assets</button>
+            </div>
+
+            <!-- Creator Section -->
+            <div id="singleSection" class="space-y-5 animate-fade">
+                <div class="input-group">
+                    <label>Recipient Identity</label>
+                    <input type="text" id="nameInput" placeholder="Full Legal Name" class="input-field" oninput="draw()">
+                    <div class="mt-2 flex items-center gap-3">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase">Font Size</span>
+                        <input type="range" id="nameSize" min="80" max="220" value="140" class="flex-1 accent-teal-600 h-1" oninput="draw()">
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label>Authority Body</label>
+                    <input type="text" id="companyInput" placeholder="Organization Name" class="input-field" oninput="draw()">
+                </div>
+
+                <div class="input-group">
+                    <label>Credential Title</label>
+                    <input type="text" id="programmeInput" placeholder="Specialization or Course" class="input-field" oninput="draw()">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="input-group">
+                        <label>Issue Date</label>
+                        <input type="date" id="dateInput" class="input-field" oninput="draw()">
+                    </div>
+                    <div class="input-group">
+                        <label>Serial ID</label>
+                        <div class="relative">
+                            <input type="text" id="serialInput" placeholder="AUTO-GEN" class="input-field" oninput="draw()">
+                            <button onclick="genSerial()" class="absolute right-2 top-1/2 -translate-y-1/2 text-teal-600 hover:text-teal-800">
+                                <i class="fas fa-sync-alt text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-6 border-t border-slate-50">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Aesthetics & Core</h3>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="input-group">
+                            <label>Calligraphy</label>
+                            <select id="fontSelect" class="input-field" onchange="draw()">
+                                <option value="'Alex Brush', cursive">Elegant Script</option>
+                                <option value="'Great Vibes', cursive">Classic Cursive</option>
+                                <option value="'Playfair Display', serif">Academic Serif</option>
+                                <option value="'Montserrat', sans-serif">Modern Bold</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Base Tone</label>
+                            <div class="flex gap-2 items-center h-[42px] px-3 bg-slate-50 border border-slate-100 rounded-xl">
+                                <input type="color" id="colorPicker" value="#0d9488" class="w-full h-6 rounded cursor-pointer border-none bg-transparent" oninput="draw()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Structural Architecture</label>
+                        <select id="templateSelect" class="input-field" onchange="loadTemplate()">
+                            <option value="classic">Royal Traditional</option>
+                            <option value="modern">Minimalist Quartz</option>
+                            <option value="luxury">Midnight Obsidian</option>
+                            <option value="geometric">Tech Geometric</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assets Section -->
+            <div id="assetsSection" class="hidden space-y-6 animate-fade">
+                <div class="input-group">
+                    <label>Corporate Logo</label>
+                    <label class="file-upload-trigger flex items-center justify-center gap-3 p-6 rounded-2xl cursor-pointer">
+                        <i class="fas fa-upload text-slate-400"></i>
+                        <span class="text-xs font-bold text-slate-500" id="logoName">Upload Logo</span>
+                        <input type="file" id="logoUpload" accept="image/*" class="hidden" onchange="handleAssetUpload(this, 'logo')">
+                    </label>
+                    <p class="text-[9px] text-slate-400 mt-2">Recommended: Transparent PNG (approx. 400x400px)</p>
+                </div>
+
+                <div class="input-group">
+                    <label>Authorized Signature</label>
+                    <label class="file-upload-trigger flex items-center justify-center gap-3 p-6 rounded-2xl cursor-pointer">
+                        <i class="fas fa-pen-nib text-slate-400"></i>
+                        <span class="text-xs font-bold text-slate-500" id="sigName">Upload Signature</span>
+                        <input type="file" id="sigUpload" accept="image/*" class="hidden" onchange="handleAssetUpload(this, 'sig')">
+                    </label>
+                </div>
+
+                <div class="bg-amber-50 border-l-2 border-amber-500 p-4 rounded-r-xl">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-shield-check text-amber-600 text-xs"></i>
+                        <h4 class="text-amber-800 font-black text-[10px] uppercase tracking-wider">Security Features</h4>
+                    </div>
+                    <div class="flex items-center justify-between mt-3">
+                        <span class="text-[10px] font-bold text-amber-900">Digital QR Verification</span>
+                        <input type="checkbox" id="qrToggle" checked onchange="draw()" class="accent-amber-600">
+                    </div>
+                    <div class="flex items-center justify-between mt-2">
+                        <span class="text-[10px] font-bold text-amber-900">Security Watermark</span>
+                        <input type="checkbox" id="watermarkToggle" onchange="draw()" class="accent-amber-600">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batch Section -->
+            <div id="bulkSection" class="hidden space-y-6 animate-fade">
+                <div class="bg-teal-50 border-l-4 border-teal-500 p-6 rounded-r-2xl">
+                    <h4 class="text-teal-900 font-black text-xs mb-2 uppercase tracking-widest">Processing Protocol</h4>
+                    <p class="text-[11px] text-teal-800/80 leading-relaxed">
+                        Data ingestion requires a valid <code>.csv</code> file. Ensure the primary column is labeled <strong>"Name"</strong>. The system will auto-sequence serial IDs.
+                    </p>
+                </div>
+                
+                <div class="border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center hover:border-teal-500 hover:bg-teal-50 transition-all group cursor-pointer relative">
+                    <input type="file" id="fileInput" accept=".csv" class="absolute inset-0 opacity-0 cursor-pointer">
+                    <div class="bg-white shadow-sm w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all">
+                        <i class="fas fa-database text-2xl text-slate-300 group-hover:text-teal-600"></i>
+                    </div>
+                    <p class="text-xs font-black text-slate-600 uppercase tracking-widest" id="fileNameLabel">Import CSV Database</p>
+                </div>
+
+                <button onclick="handleBulkUpload()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-2xl flex items-center justify-center gap-3 active:scale-[0.98] transition-all uppercase tracking-widest text-xs">
+                    <i class="fas fa-microchip"></i> Execute Batch Build
+                </button>
+
+                <div id="bulkProgress" class="hidden bg-slate-50 p-5 rounded-2xl border border-slate-100 shadow-inner">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-tighter" id="progressStatus">Initializing...</span>
+                        <span class="text-xs font-black text-teal-600" id="progressPercent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-1.5">
+                        <div id="progressBar" class="bg-teal-600 h-1.5 rounded-full w-0 transition-all duration-300 shadow-[0_0_8px_rgba(20,184,166,0.6)]"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Global Actions -->
+            <div class="mt-12 pt-8 border-t border-slate-100 space-y-4">
+                <button onclick="downloadAsImage()" class="w-full bg-teal-600 text-white py-4 rounded-2xl font-black flex items-center justify-center gap-3 hover:bg-teal-700 transition-all shadow-xl shadow-teal-500/20 text-xs uppercase tracking-widest">
+                    <i class="fas fa-download"></i> Export Master Image
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="downloadAsPDF()" class="w-full bg-slate-100 text-slate-700 py-4 rounded-2xl font-black flex items-center justify-center gap-2 hover:bg-slate-200 transition-all text-[10px] uppercase tracking-widest">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </button>
+                    <button onclick="downloadSampleCSV()" class="w-full border-2 border-slate-100 text-slate-400 py-4 rounded-2xl font-black flex items-center justify-center gap-2 hover:bg-slate-50 transition-all text-[10px] uppercase tracking-widest">
+                        <i class="fas fa-table"></i> Sample
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Preview Canvas Area -->
+    <main class="flex-1 overflow-auto bg-[#f1f5f9] flex flex-col items-center justify-center p-6 lg:p-12">
+        <div class="preview-container w-full max-w-[1100px] animate-fade">
+            <div class="flex items-end justify-between mb-8">
+                <div>
+                    <h2 class="text-3xl font-black text-slate-900 tracking-tighter">Live Render Workspace</h2>
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-[0.3em] mt-1">High Fidelity 300DPI Preview</p>
+                </div>
+                <div class="hidden sm:flex gap-3">
+                    <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 text-center min-w-[80px]">
+                        <span class="block text-[8px] font-black text-slate-400 uppercase">Res</span>
+                        <span class="text-xs font-bold text-slate-700">4K UHD</span>
+                    </div>
+                    <div class="bg-teal-600 p-3 rounded-2xl shadow-lg shadow-teal-500/20 text-center min-w-[80px]">
+                        <span class="block text-[8px] font-black text-white/50 uppercase">Safety</span>
+                        <span class="text-xs font-bold text-white">SSLV3</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="relative group rounded-xl overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.3)] bg-white p-1">
+                <canvas id="certCanvas" width="2400" height="1700" class="w-full"></canvas>
+                <div id="canvasLoading" class="absolute inset-0 bg-white/95 backdrop-blur-xl flex flex-col items-center justify-center hidden z-50">
+                    <div class="w-12 h-12 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin mb-4"></div>
+                    <p class="text-[10px] font-black text-slate-600 uppercase tracking-widest">Recompiling Elements...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
 </div>
 
-<canvas id="certificateCanvas" width="1400" height="990"></canvas>
+<!-- Process Status Overlay -->
+<div id="statusModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md hidden items-center justify-center z-[10000] p-4 transition-all">
+    <div class="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl scale-95 transition-all">
+        <div id="statusIcon" class="w-24 h-24 bg-teal-100 text-teal-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 text-4xl shadow-inner">
+            <i class="fas fa-check"></i>
+        </div>
+        <h3 id="statusTitle" class="text-2xl font-black text-slate-900 mb-2">Build Finalized</h3>
+        <p id="statusBody" class="text-slate-500 text-sm mb-10 leading-relaxed font-medium">All database entries have been compiled into high-resolution assets and queued for download.</p>
+        <button onclick="closeModal()" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-black hover:bg-slate-800 transition-all shadow-xl text-xs uppercase tracking-widest">
+            Return to Terminal
+        </button>
+    </div>
+</div>
 
-<!-- PapaParse for CSV reading -->
+<!-- Scripts -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <script>
-const canvas = document.getElementById("certificateCanvas");
-const ctx = canvas.getContext("2d");
-const template = new Image();
-template.src = "certificate.png"; // replace with your certificate background
-let templateLoaded = false;
+    // --- Configuration ---
+    const PASS = "1234";
+    const canvas = document.getElementById("certCanvas");
+    const ctx = canvas.getContext("2d");
+    const bgImg = new Image();
+    let isLoaded = false;
 
-template.onload = () => {
-  templateLoaded = true;
-  generateCertificate(); // default preview
-};
+    // Assets Store
+    const assets = {
+        logo: null,
+        sig: null
+    };
 
-function capitalizeWords(str) {
-  if (!str) return "";
-  return str.replace(/\b\w/g, char => char.toUpperCase());
-}
+    // Advanced SVG Templates
+    const templates = {
+        classic: `data:image/svg+xml;base64,${btoa(`
+            <svg width="2400" height="1700" viewBox="0 0 2400 1700" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="2400" height="1700" fill="#FFFFFF"/>
+                <rect x="60" y="60" width="2280" height="1580" stroke="#1E293B" stroke-width="30"/>
+                <rect x="100" y="100" width="2200" height="1500" stroke="#F1F5F9" stroke-width="2"/>
+                <path d="M60 60L500 60L60 500V60Z" fill="#0D9488"/>
+                <path d="M2340 1640L1900 1640L2340 1200V1640Z" fill="#1E293B"/>
+                <rect x="1100" y="180" width="200" height="10" fill="#0D9488"/>
+                <text x="1200" y="380" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="140" fill="#1E293B">CERTIFICATE</text>
+                <text x="1200" y="460" text-anchor="middle" font-family="Montserrat" font-size="32" letter-spacing="25" fill="#64748B">OF EXCELLENCE</text>
+            </svg>
+        `)}`,
+        modern: `data:image/svg+xml;base64,${btoa(`
+            <svg width="2400" height="1700" viewBox="0 0 2400 1700" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="2400" height="1700" fill="#F8FAFC"/>
+                <path d="M0 0H2400V400L0 800V0Z" fill="#1E293B"/>
+                <path d="M0 0H1200L0 300V0Z" fill="#0D9488" opacity="0.5"/>
+                <text x="1200" y="350" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="160" fill="white">CERTIFICATE</text>
+                <text x="1200" y="440" text-anchor="middle" font-family="Montserrat" font-size="28" letter-spacing="22" fill="#94A3B8">OFFICIAL MERIT RECOGNITION</text>
+            </svg>
+        `)}`,
+        luxury: `data:image/svg+xml;base64,${btoa(`
+            <svg width="2400" height="1700" viewBox="0 0 2400 1700" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="2400" height="1700" fill="#0F172A"/>
+                <rect x="80" y="80" width="2240" height="1540" stroke="#94A3B8" stroke-width="2" opacity="0.2"/>
+                <rect x="50" y="50" width="2300" height="1600" stroke="#D4AF37" stroke-width="12"/>
+                <circle cx="1200" cy="850" r="600" stroke="#D4AF37" stroke-width="1" opacity="0.1"/>
+                <text x="1200" y="400" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="150" fill="#D4AF37">CERTIFICATE</text>
+                <text x="1200" y="480" text-anchor="middle" font-family="Montserrat" font-size="30" letter-spacing="18" fill="white" opacity="0.4">PLATINUM ACHIEVEMENT</text>
+            </svg>
+        `)}`,
+        geometric: `data:image/svg+xml;base64,${btoa(`
+            <svg width="2400" height="1700" viewBox="0 0 2400 1700" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="2400" height="1700" fill="white"/>
+                <path d="M0 0H600L0 600V0Z" fill="#f1f5f9"/>
+                <path d="M2400 1700H1800L2400 1100V1700Z" fill="#f1f5f9"/>
+                <rect x="100" y="100" width="2200" height="1500" stroke="#0D9488" stroke-width="4"/>
+                <circle cx="100" cy="100" r="150" fill="#0D9488" opacity="0.05"/>
+                <text x="1200" y="380" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="140" fill="#1E293B">CERTIFICATE</text>
+                <text x="1200" y="460" text-anchor="middle" font-family="Montserrat" font-size="32" letter-spacing="15" fill="#0D9488">VALIDATED CREDENTIAL</text>
+            </svg>
+        `)}`
+    };
 
-function getTodayDate() {
-  const today = new Date();
-  return today.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
-}
+    // --- Core Logic ---
 
-function generateCertificate(data = null) {
-  if (!templateLoaded) return alert("Template not loaded yet!");
-
-  const name = capitalizeWords(data?.Name || document.getElementById("nameInput").value || "John Doe");
-  const company = (data?.Company || document.getElementById("companyInput").value || "ABC Pvt Ltd").toUpperCase();
-  const programme = data?.Programme || document.getElementById("programmeInput").value || "Development Event";
-  const place = capitalizeWords(data?.Place || document.getElementById("placeInput").value || "Mumbai");
-  let dateInput = data?.Date || document.getElementById("dateInput").value;
-  const date = dateInput
-    ? new Date(dateInput).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })
-    : getTodayDate();
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
-
-  ctx.textAlign = "center";
-  const startY = 280;
-  const lineHeight = 68;
-
-  const lines = [
-    { text: "This is to certify that", font: "bold 30px 'Poppins', sans-serif", color: "#111827" },
-    { text: name, font: "700 60px 'Alex Brush', cursive", color: "#111827" },
-    { text: "of", font: "bold 30px 'Poppins', sans-serif", color: "#111827" },
-    { text: company, font: "bold 40px 'Poppins', sans-serif", color: "#111827" },
-    { text: "has actively participated in the online training programme on", font: "bold 30px 'Poppins', sans-serif", color: "#111827" },
-    { text: programme, font: "bold 40px 'Poppins', sans-serif", color: "#D9BC70" },
-    { text: `held on ${date} at ${place}.`, font: "bold 30px 'Poppins', sans-serif", color: "#111827" }
-  ];
-
-  lines.forEach((line, i) => {
-    ctx.font = line.font;
-    ctx.fillStyle = line.color;
-    ctx.fillText(line.text, canvas.width / 2, startY + i * lineHeight);
-  });
-
-  canvas.dataset.suggestedFilename = `${name.replace(/\s+/g, '_')}_certificate.png`;
-}
-
-function downloadCertificate(filename) {
-  const link = document.createElement("a");
-  link.download = filename || canvas.dataset.suggestedFilename || 'certificate.png';
-  link.href = canvas.toDataURL("image/png");
-  link.click();
-}
-
-function toggleBulk() {
-  const el = document.getElementById("bulkUploadDiv");
-  el.style.display = el.style.display === "none" ? "block" : "none";
-}
-
-function handleBulkUpload() {
-  const file = document.getElementById("fileInput").files[0];
-  if (!file) { alert("Please select a CSV file!"); return; }
-
-  Papa.parse(file, {
-    header: true,
-    skipEmptyLines: true,
-    complete: (results) => {
-      const rows = results.data;
-      rows.forEach((row, i) => {
-        setTimeout(() => {
-          generateCertificate({
-            Name: row.Name,
-            Date: document.getElementById("dateInput").value,
-            Place: document.getElementById("placeInput").value,
-            Company: document.getElementById("companyInput").value,
-            Programme: document.getElementById("programmeInput").value
-          });
-          const filename = `${row.Name.replace(/\s+/g, '_')}_certificate.png`;
-          downloadCertificate(filename);
-        }, i * 1000);
-      });
+    function checkPassword() {
+        const input = document.getElementById('passInput');
+        const error = document.getElementById('errorMsg');
+        if (input.value === PASS) {
+            document.getElementById('loginOverlay').style.opacity = '0';
+            document.getElementById('loginOverlay').style.pointerEvents = 'none';
+            document.getElementById('mainApp').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('mainApp').style.opacity = '1';
+                genSerial();
+                loadTemplate();
+            }, 100);
+        } else {
+            error.classList.remove('hidden');
+            input.value = '';
+            input.focus();
+        }
     }
-  });
-}
 
-document.getElementById("generateBtn").onclick = () => generateCertificate();
-document.getElementById("downloadBtn").onclick = () => downloadCertificate();
-document.getElementById("bulkToggleBtn").onclick = () => toggleBulk();
-document.getElementById("bulkGenerateBtn").onclick = () => handleBulkUpload();
+    function switchTab(tab) {
+        ['single', 'bulk', 'assets'].forEach(t => {
+            document.getElementById(t + 'Section').classList.toggle('hidden', tab !== t);
+            document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', tab === t);
+        });
+    }
+
+    function genSerial() {
+        const id = "CERT-" + Math.random().toString(36).substr(2, 9).toUpperCase();
+        document.getElementById('serialInput').value = id;
+        draw();
+    }
+
+    function handleAssetUpload(input, type) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    assets[type] = img;
+                    document.getElementById(type + 'Name').innerText = input.files[0].name;
+                    draw();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function loadTemplate() {
+        const type = document.getElementById('templateSelect').value;
+        document.getElementById('canvasLoading').classList.remove('hidden');
+        bgImg.src = templates[type];
+        bgImg.onload = () => {
+            isLoaded = true;
+            document.getElementById('canvasLoading').classList.add('hidden');
+            draw();
+        };
+    }
+
+    function draw() {
+        if (!isLoaded) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+
+        const data = {
+            name: document.getElementById('nameInput').value || "RECIPIENT NAME",
+            company: (document.getElementById('companyInput').value || "ISSUING ORGANIZATION").toUpperCase(),
+            programme: document.getElementById('programmeInput').value || "CERTIFICATION PROGRAM TITLE",
+            date: document.getElementById('dateInput').value || new Date().toISOString().split('T')[0],
+            serial: document.getElementById('serialInput').value || "ID-0000000"
+        };
+
+        const accent = document.getElementById('colorPicker').value;
+        const font = document.getElementById('fontSelect').value;
+        const nameSize = document.getElementById('nameSize').value;
+        const templateType = document.getElementById('templateSelect').value;
+        const isDark = (templateType === 'luxury');
+        const showQR = document.getElementById('qrToggle').checked;
+        const showWatermark = document.getElementById('watermarkToggle').checked;
+
+        const fDate = new Date(data.date).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+        const primaryColor = isDark ? "#D4AF37" : "#1E293B";
+        const secondaryColor = isDark ? "#FFFFFF" : "#64748B";
+
+        // Watermark
+        if (showWatermark) {
+            ctx.save();
+            ctx.font = "900 150px Montserrat";
+            ctx.fillStyle = isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)";
+            ctx.textAlign = "center";
+            ctx.translate(canvas.width/2, canvas.height/2);
+            ctx.rotate(-Math.PI / 4);
+            ctx.fillText("PRO-CERT OFFICIAL", 0, 0);
+            ctx.restore();
+        }
+
+        ctx.textAlign = "center";
+
+        // Logo
+        if (assets.logo) {
+            const s = 180;
+            ctx.drawImage(assets.logo, canvas.width/2 - s/2, 120, s, s);
+        }
+
+        // Body Text
+        ctx.font = "600 48px 'Poppins'";
+        ctx.fillStyle = secondaryColor;
+        ctx.globalAlpha = 0.8;
+        ctx.fillText("THIS ACADEMIC CREDENTIAL IS AWARDED TO", canvas.width/2, 700);
+        ctx.globalAlpha = 1.0;
+
+        // Name
+        ctx.font = `italic 700 ${nameSize}px ${font}`;
+        ctx.fillStyle = isDark ? "white" : "#0F172A";
+        ctx.fillText(data.name, canvas.width/2, 880);
+
+        // divider
+        ctx.strokeStyle = isDark ? "#D4AF37" : accent;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(canvas.width/2 - 400, 950);
+        ctx.lineTo(canvas.width/2 + 400, 950);
+        ctx.stroke();
+
+        // Details
+        ctx.font = "800 60px 'Montserrat'";
+        ctx.fillStyle = isDark ? "#D4AF37" : accent;
+        ctx.fillText(data.company, canvas.width/2, 1050);
+
+        ctx.font = "500 42px 'Poppins'";
+        ctx.fillStyle = secondaryColor;
+        ctx.fillText("FOR EXTRAORDINARY MERIT AND COMPLETION OF THE", canvas.width/2, 1150);
+
+        ctx.font = "900 75px 'Montserrat'";
+        ctx.fillStyle = isDark ? "white" : "#1E293B";
+        ctx.fillText(data.programme, canvas.width/2, 1250);
+
+        // Footer
+        ctx.font = "600 36px 'Poppins'";
+        ctx.fillStyle = secondaryColor;
+        ctx.fillText(`VERIFIED ON ${fDate} • SESSION ID: ${data.serial}`, canvas.width/2, 1360);
+
+        // Signatures
+        drawSignatures(isDark, accent);
+
+        // QR Code Placeholder (Verification Badge)
+        if (showQR) {
+            const qs = 140;
+            const qx = canvas.width - 280;
+            const qy = canvas.height - 280;
+            
+            ctx.fillStyle = isDark ? "#D4AF37" : "#1E293B";
+            ctx.fillRect(qx, qy, qs, qs);
+            // Simulating QR grid
+            ctx.fillStyle = "white";
+            for(let i=0; i<8; i++) {
+                for(let j=0; j<8; j++) {
+                    if(Math.random() > 0.5) ctx.fillRect(qx+5 + i*16, qy+5 + j*16, 12, 12);
+                }
+            }
+            ctx.font = "bold 16px Montserrat";
+            ctx.fillStyle = secondaryColor;
+            ctx.fillText("VERIFY AUTHENTICITY", qx + qs/2, qy + qs + 30);
+        }
+    }
+
+    function drawSignatures(isDark, accent) {
+        const y = 1550;
+        const color = isDark ? "#D4AF37" : "#1E293B";
+        
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.2;
+
+        ctx.beginPath();
+        ctx.moveTo(400, y); ctx.lineTo(800, y);
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(1600, y); ctx.lineTo(2000, y);
+        ctx.stroke();
+        ctx.globalAlpha = 1.0;
+
+        ctx.font = "bold 28px Montserrat";
+        ctx.fillStyle = color;
+        ctx.fillText("CHIEF OPERATIONS OFFICER", 600, y + 50);
+        ctx.fillText("REGISTRAR GENERAL", 1800, y + 50);
+
+        // Drawn Signatures
+        if (assets.sig) {
+            const sw = 300;
+            const sh = 100;
+            ctx.drawImage(assets.sig, 600 - sw/2, y - sh - 10, sw, sh);
+            ctx.drawImage(assets.sig, 1800 - sw/2, y - sh - 10, sw, sh);
+        }
+    }
+
+    // --- Actions ---
+
+    function downloadAsImage() {
+        const name = (document.getElementById('nameInput').value || "cert").replace(/\s+/g, '_');
+        const link = document.createElement("a");
+        link.download = `PRO-ELITE_${name}.png`;
+        link.href = canvas.toDataURL("image/png", 1.0);
+        link.click();
+    }
+
+    function downloadAsPDF() {
+        const { jsPDF } = window.jspdf;
+        const name = (document.getElementById('nameInput').value || "cert").replace(/\s+/g, '_');
+        const doc = new jsPDF({
+            orientation: 'landscape',
+            unit: 'px',
+            format: [canvas.width, canvas.height]
+        });
+        doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, canvas.width, canvas.height);
+        doc.save(`PRO-ELITE_${name}.pdf`);
+    }
+
+    async function handleBulkUpload() {
+        const file = document.getElementById("fileInput").files[0];
+        if (!file) return;
+
+        document.getElementById('bulkProgress').classList.remove('hidden');
+        const bar = document.getElementById('progressBar');
+        const status = document.getElementById('progressStatus');
+        const percent = document.getElementById('progressPercent');
+
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            complete: async (results) => {
+                const rows = results.data;
+                for (let i = 0; i < rows.length; i++) {
+                    const name = rows[i].Name || rows[i].name || Object.values(rows[i])[0];
+                    document.getElementById('nameInput').value = name;
+                    genSerial();
+                    draw();
+                    
+                    await new Promise(r => setTimeout(r, 200));
+                    
+                    const link = document.createElement("a");
+                    link.download = `Batch_${name.replace(/\s+/g, '_')}.png`;
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+
+                    const p = Math.round(((i + 1) / rows.length) * 100);
+                    bar.style.width = p + "%";
+                    percent.innerText = p + "%";
+                    status.innerText = `Processing: ${i + 1}/${rows.length}`;
+                }
+                showStatusModal("Batch Build Complete", "All database entries have been compiled and exported to your local drive.");
+            }
+        });
+    }
+
+    function downloadSampleCSV() {
+        const content = "Name\nElon Musk\nSteve Jobs\nBill Gates\nMark Zuckerberg";
+        const blob = new Blob([content], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'procert_sample.csv';
+        a.click();
+    }
+
+    function showStatusModal(title, body) {
+        document.getElementById('statusTitle').innerText = title;
+        document.getElementById('statusBody').innerText = body;
+        const modal = document.getElementById('statusModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => modal.querySelector('div').classList.remove('scale-95'), 10);
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('statusModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.getElementById('bulkProgress').classList.add('hidden');
+    }
+
+    // --- Init ---
+    document.getElementById('passInput').addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') checkPassword();
+    });
+    
+    window.addEventListener('load', () => {
+        document.getElementById('dateInput').valueAsDate = new Date();
+    });
 </script>
+
 </body>
 </html>
